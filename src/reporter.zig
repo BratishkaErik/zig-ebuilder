@@ -16,10 +16,7 @@ fn get_build_runner_name(
     allocator: std.mem.Allocator,
     zig_version: ZigProcess.Version,
 ) error{OutOfMemory}![]const u8 {
-    return switch (zig_version.kind) {
-        .live => try allocator.dupe(u8, "live.zig"),
-        .release => try std.fmt.allocPrint(allocator, "{}.zig", .{zig_version.sem_ver}),
-    };
+    return try std.fmt.allocPrint(allocator, "{}.zig", .{zig_version.sem_ver});
 }
 
 pub fn collect(

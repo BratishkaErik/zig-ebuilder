@@ -395,10 +395,7 @@ pub fn main() !void {
             const time: Timestamp = .now();
             break :year time.year;
         },
-        .zig_slot = switch (zig_process.version.kind) {
-            .live => "9999",
-            .release => try std.fmt.allocPrint(arena, "{d}.{d}", .{ zig_process.version.sem_ver.major, zig_process.version.sem_ver.minor }),
-        },
+        .zig_slot = try std.fmt.allocPrint(arena, "{d}.{d}", .{ zig_process.version.sem_ver.major, zig_process.version.sem_ver.minor }),
         .summary = project_summary,
         .dependencies = downloadable_dependencies,
         .tarball_tarball = optional_tarball_tarball,

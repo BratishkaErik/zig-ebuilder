@@ -19,7 +19,6 @@ env_map: *const std.process.EnvMap,
 version: Version,
 
 pub const Version = struct {
-    kind: enum { release, live },
     /// Backed by `raw_string`.
     sem_ver: std.SemanticVersion,
     raw_string: []const u8,
@@ -27,15 +26,18 @@ pub const Version = struct {
     /// Oldest Zig version supported by zig-ebuild.eclass
     /// TODO maybe packages of other distros too? Not only ebuilds
     const oldest_supported: std.SemanticVersion = .{ .major = 0, .minor = 14, .patch = 0 };
+    const first_unsupported: std.SemanticVersion = .{ .major = 0, .minor = 17, .patch = 0 };
 
-    fn parse(raw_string: []const u8) error{ InvalidVersion, Overflow, VersionTooOld }!ZigProcess.Version {
+    fn parse(raw_string: []const u8) error{ InvalidVersion, Overflow, VersionTooOld, VersionTooNew }!ZigProcess.Version {
         const sem_ver: std.SemanticVersion = try .parse(raw_string);
+
+        if (sem_ver.pre != null or sem_ver.order(first_unsupported).compare(.gte))
+            return error.VersionTooNew;
 
         if (sem_ver.order(oldest_supported).compare(.lt))
             return error.VersionTooOld;
 
         return .{
-            .kind = if (sem_ver.pre != null) .live else .release,
             .sem_ver = sem_ver,
             .raw_string = raw_string,
         };
@@ -45,11 +47,7 @@ pub const Version = struct {
         // First version to introduce new package format.
         const min_version: std.SemanticVersion = .{ .major = 0, .minor = 14, .patch = 0 };
 
-        return switch (self.kind) {
-            .live => true,
-            // current >= first
-            .release => self.sem_ver.order(min_version).compare(.gte),
-        };
+        return self.sem_ver.order(min_version).compare(.gte);
     }
 };
 
@@ -59,7 +57,7 @@ pub fn init(
     exe_path: []const u8,
     env_map: *const std.process.EnvMap,
     events: Logger,
-) (error{ VersionCheckFailed, VersionTooOld, Overflow, InvalidVersion } || std.process.Child.RunError)!ZigProcess {
+) (error{ VersionCheckFailed, VersionTooOld, VersionTooNew, Overflow, InvalidVersion } || std.process.Child.RunError)!ZigProcess {
     const result_of_zig_version = std.process.Child.run(.{
         .allocator = allocator,
         .argv = &.{
@@ -107,6 +105,15 @@ pub fn init(
                 events.err(@src(), "Zig version is not supported by \"zig-ebuild.eclass\": {s} is less than {}", .{ version_to_parse, ZigProcess.Version.oldest_supported });
                 return e;
             },
+            error.VersionTooNew => |e| {
+                events.err(
+                    @src(),
+                    "Zig {s} is not supported by zig-ebuilder (supports Zig 0.14–0.16 only). " ++
+                        "Use zig-recipe for Zig 0.17+ and live versions: https://github.com/BratishkaErik/zig-recipe",
+                    .{version_to_parse},
+                );
+                return e;
+            },
         },
     };
 }
@@ -122,15 +129,11 @@ pub fn fetch(
     },
     events: Logger,
 ) std.process.Child.RunError!std.process.Child.RunResult {
-    const is_0_16_or_later: bool = switch (self.version.kind) {
-        .live => true,
-        .release => self.version.sem_ver.order(
-            .{ .major = 0, .minor = 16, .patch = 0 },
-        ).compare(.gte),
-    };
+    const is_0_16_or_later: bool = self.version.sem_ver.order(
+        .{ .major = 0, .minor = 16, .patch = 0 },
+    ).compare(.gte);
 
     // Zig 0.16 regression: zig fetch panics if build.zig doesn't exist.
-    // It's a no-op for 0.17+ (fixed upstream) but safe to do unconditionally.
     if (is_0_16_or_later) touch: {
         cwd.dir.access("build.zig", .{}) catch |err| {
             if (err == error.FileNotFound) {

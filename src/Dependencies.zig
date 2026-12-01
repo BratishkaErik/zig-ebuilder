@@ -116,12 +116,9 @@ pub fn collect(
                     // Zig 0.16+: folder packages land in cwd/zig-pkg/<hash>/.
                     // Copy them into generator_setup.packages (<cache>/deps/p/<hash>/)
                     // so the rest of the code can find them in one consistent place.
-                    const is_0_16_or_later: bool = switch (zig_process.version.kind) {
-                        .live => true,
-                        .release => zig_process.version.sem_ver.order(
-                            .{ .major = 0, .minor = 16, .patch = 0 },
-                        ).compare(.gte),
-                    };
+                    const is_0_16_or_later: bool = zig_process.version.sem_ver.order(
+                        .{ .major = 0, .minor = 16, .patch = 0 },
+                    ).compare(.gte);
                     if (is_0_16_or_later) {
                         var zig_pkg_dir = cwd.dir.openDir("zig-pkg", .{}) catch |err| {
                             file_events.err(@src(), "zig-pkg dir not found after fetch (expected): {s}", .{@errorName(err)});

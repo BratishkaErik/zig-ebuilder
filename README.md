@@ -8,6 +8,10 @@ SPDX-License-Identifier: CC0-1.0
 
 [![REUSE status](https://api.reuse.software/badge/github.com/BratishkaErik/zig-ebuilder)](https://api.reuse.software/info/github.com/BratishkaErik/zig-ebuilder)
 
+> [!NOTE]
+> **For Zig 0.17+ and live (`9999`) versions, use [zig-recipe](https://github.com/BratishkaErik/zig-recipe) instead.**
+> `zig-ebuilder` is maintained for Zig 0.14–0.16 projects only.
+
 zig-ebuilder generates package recipes for system package manager.
 It consumes `build.zig` and `build.zig.zon` files to fetch dependencies and find:
 * modules and artifacts (from dependencies and project itself),
@@ -47,8 +51,8 @@ Supported formats are ebuilds for Gentoo-based distros with
 
 For compilation you need Zig 0.14 .
 
-For using at runtime you can use Zig 0.14, 0.15, 0.16 or latest master commit
-(tested with `0.17.0-dev.305+bdfbf432d`).
+For using at runtime you can use Zig 0.14, 0.15, or 0.16.
+For Zig 0.17+ or live (`9999`) versions, use [zig-recipe](https://github.com/BratishkaErik/zig-recipe).
 
 ```console
 $ zig build
